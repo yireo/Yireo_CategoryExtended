@@ -5,6 +5,7 @@ namespace Yireo\CategoryExtended\Test\Integration\Fixture;
 use Magento\Catalog\Api\CategoryRepositoryInterface;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\CategoryFactory;
+use Magento\Catalog\Model\CategoryRepository;
 use Magento\Catalog\Model\ResourceModel\Category as CategoryResource;
 use Magento\Cms\Api\Data\PageInterface;
 use Magento\Cms\Api\PageRepositoryInterface;
@@ -70,6 +71,27 @@ trait CreateCategoryExtendedFixtures
         $objectManager->get(CategoryResource::class)->load($category, $categoryId);
 
         return $category;
+    }
+
+    private function saveCategoryDataForStore(Category $category, int $storeId, array $data): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $categoryResource = $objectManager->get(CategoryResource::class);
+
+        /** @var Category $storeCategory */
+        $storeCategory = $objectManager->get(CategoryFactory::class)->create();
+        $storeCategory->setStoreId($storeId);
+        $categoryResource->load($storeCategory, (int)$category->getId());
+        $storeCategory->addData($data);
+        $categoryResource->save($storeCategory);
+
+        $objectManager->removeSharedInstance(CategoryRepositoryInterface::class);
+        $objectManager->removeSharedInstance(CategoryRepository::class);
+    }
+
+    private function getStoreBaseUrl(): string
+    {
+        return Bootstrap::getObjectManager()->get(StoreManagerInterface::class)->getStore()->getBaseUrl();
     }
 
     private function storeCustomUrlWithoutValidation(Category $category, string $customUrl): void

@@ -3,9 +3,9 @@
 namespace Yireo\CategoryExtended\Test\Integration\Plugin;
 
 use Magento\Catalog\Helper\Category as CategoryHelper;
-use Magento\Framework\UrlInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\TestFramework\Helper\Bootstrap;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Yireo\CategoryExtended\Model\CategoryExtended;
 use Yireo\CategoryExtended\Test\Integration\Fixture\CreateCategoryExtendedFixtures;
@@ -24,7 +24,17 @@ class CategoryUrlTest extends TestCase
         $page = $this->createCmsPage('ce-integration-page');
         $category = $this->createCategory('CE CMS Page', CategoryExtended::DM_CMS_PAGE, ['cms_page' => $page->getId()]);
 
-        $this->assertSame($this->getUrl('ce-integration-page'), $this->getCategoryUrl($category));
+        $this->assertSame($this->getStoreBaseUrl() . 'ce-integration-page', $this->getCategoryUrl($category));
+    }
+
+    public function testCmsPageCategoryLinksToNestedCmsPageIdentifier(): void
+    {
+        $page = $this->createCmsPage('ce/integration/nested/page');
+        $category = $this->createCategory('CE Nested CMS Page', CategoryExtended::DM_CMS_PAGE, [
+            'cms_page' => $page->getId(),
+        ]);
+
+        $this->assertSame($this->getStoreBaseUrl() . 'ce/integration/nested/page', $this->getCategoryUrl($category));
     }
 
     public function testCategoryWithInactiveCmsPageKeepsCategoryUrl(): void
@@ -58,8 +68,41 @@ class CategoryUrlTest extends TestCase
             'custom_url' => 'customer/account/login',
         ]);
 
-        $baseUrl = Bootstrap::getObjectManager()->get(StoreManagerInterface::class)->getStore()->getBaseUrl();
-        $this->assertStringStartsWith($baseUrl . 'customer/account/login', $this->getCategoryUrl($category));
+        $this->assertSame($this->getStoreBaseUrl() . 'customer/account/login', $this->getCategoryUrl($category));
+    }
+
+    /**
+     * @dataProvider getRelativeCustomUrls
+     */
+    #[DataProvider('getRelativeCustomUrls')]
+    public function testRelativeCustomUrlIsAppendedToBaseUrl(string $customUrl, string $expectedPath): void
+    {
+        $category = $this->createCategory('CE Relative Variant', CategoryExtended::DM_CUSTOM_URL, [
+            'custom_url' => $customUrl,
+        ]);
+
+        $this->assertSame($this->getStoreBaseUrl() . $expectedPath, $this->getCategoryUrl($category));
+    }
+
+    public static function getRelativeCustomUrls(): array
+    {
+        return [
+            ['/ce-leading-slash', 'ce-leading-slash'],
+            ['about-us.html?foo=bar', 'about-us.html?foo=bar'],
+            ['about-us.html?foo=bar#top', 'about-us.html?foo=bar#top'],
+            ['ce/deep/nested/path', 'ce/deep/nested/path'],
+        ];
+    }
+
+    public function testCustomUrlOfStoreViewOverridesGlobalCustomUrl(): void
+    {
+        $storeId = (int)Bootstrap::getObjectManager()->get(StoreManagerInterface::class)->getDefaultStoreView()->getId();
+        $category = $this->createCategory('CE Store View URL', CategoryExtended::DM_CUSTOM_URL, [
+            'custom_url' => 'https://example.com/global',
+        ]);
+        $this->saveCategoryDataForStore($category, $storeId, ['custom_url' => 'https://example.com/store-view']);
+
+        $this->assertSame('https://example.com/store-view', $this->getCategoryUrl($this->loadCategory((int)$category->getId())));
     }
 
     public function testUnsafeStoredCustomUrlKeepsCategoryUrl(): void
@@ -97,10 +140,5 @@ class CategoryUrlTest extends TestCase
     private function getCategoryUrl($category): string
     {
         return Bootstrap::getObjectManager()->get(CategoryHelper::class)->getCategoryUrl($category);
-    }
-
-    private function getUrl(string $path): string
-    {
-        return Bootstrap::getObjectManager()->get(UrlInterface::class)->getUrl($path);
     }
 }
