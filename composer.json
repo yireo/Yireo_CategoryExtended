@@ -22,6 +22,7 @@
     },
     "require-dev": {
         "loki/magento2-functional-tests": "@dev",
+        "magento/module-theme": "^101.0",
         "phpunit/phpunit": "^9.5 || ^10.5",
         "yireo/magento2-integration-test-helper": "~0.0"
     },
