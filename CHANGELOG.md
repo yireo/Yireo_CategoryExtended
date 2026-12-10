@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3] - 10 December 2026
+### Fixed
+- Links to CMS pages and relative custom URLs were built incorrectly: CMS page URLs got a trailing slash, nested page identifiers and paths lost their last segment, "/about-us" pointed to the homepage, and query strings got a slash inserted
+
 ## [0.1.2] - 25 November 2026
 ### Removed
 - Dropped support for PHP 7.4 and 8.1; PHP 8.2 up to 8.5 is now required
